@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TCCoin — 1m Candles Live • Patterned • Wild 1/day</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#070312; --bg2:#12021a;
+  --neon-mag:#b63cff; --neon-cyan:#00f0ff; --neon-green:#00e28a;
+  --accent:#c89bff; --muted:#a89bd0; --bull:#00e28a; --bear:#ff5fa3;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:
+  radial-gradient(1000px 500px at 10% 20%, rgba(182,60,255,0.05), transparent 6%),
+  linear-gradient(180deg,var(--bg1),var(--bg2));font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#efe8ff}
+.wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.card{width:1000px;max-width:98vw;border-radius:16px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.004));border:1px solid rgba(255,255,255,0.03);box-shadow:0 32px 90px rgba(0,0,0,0.75);position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:-30% -40% auto -40%;height:140%;background:radial-gradient(circle at 12% 18%, rgba(182,60,255,0.09), transparent 6%),radial-gradient(circle at 86% 78%, rgba(0,240,255,0.05), transparent 9%);filter:blur(30px);animation:drift 26s linear infinite;pointer-events:none}
+@keyframes drift{0%{transform:translateY(0)}50%{transform:translateY(-10px)}100%{transform:translateY(0)}}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:2}
+.meta{display:flex;gap:12px;align-items:center}
+.logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#13061b,#2b0b2b);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.03)}
+.logo .tc{font-weight:900;color:var(--neon-mag);font-size:18px;letter-spacing:1px}
+.title .name{font-size:18px;font-weight:800}
+.title .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.right{text-align:right;min-width:220px}
+.price{font-size:36px;font-weight:800;color:var(--accent);transition:all .28s}
+.price.up{ color:var(--neon-green) }
+.price.down{ color:var(--neon-mag) }
+.change{display:inline-block;padding:7px 10px;border-radius:999px;font-weight:700;margin-top:8px;background:rgba(255,255,255,0.01)}
+.change.up{ color:var(--neon-green) }
+.change.down{ color:var(--neon-mag) }
+.body{display:flex;gap:16px;margin-top:14px;align-items:flex-start;flex-wrap:wrap}
+.chartWrap{flex:1;min-width:320px;padding:10px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.02);position:relative}
+.candles{width:100%;height:460px;display:block}
+.infoPanel{width:260px;min-width:220px;display:flex;flex-direction:column;gap:10px;padding:12px;background:rgba(24,8,32,0.16);border-radius:12px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.label{font-size:13px;color:var(--muted);font-weight:600}
+.val{font-weight:800;color:#efe8ff;font-size:14px}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:12px}
+.legend{display:flex;gap:8px;align-items:center;margin-top:6px}
+.dot{width:12px;height:12px;border-radius:3px}
+.mobileInfo{display:none}
+/* responsive: on small screens put info below chart full width */
+@media(max-width:920px){
+  .card{padding:12px}
+  .price{font-size:30px}
+  .body{flex-direction:column-reverse;gap:12px}
+  .infoPanel{width:100%;min-width:0;order:2;display:flex}
+  .chartWrap{width:100%;order:1}
+  .candles{height:360px}
+  .mobileInfo{display:block;color:var(--muted);font-size:13px;margin-top:8px}
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card" aria-label="TCCoin 1m candles">
+      <div class="head">
+        <div class="meta">
+          <div class="logo" aria-hidden="true"><div class="tc">TC</div></div>
+          <div class="title">
+            <div class="name">TCCoin</div>
+            <div class="sub">1m candles </div>
+          </div>
+        </div>
+
+        <div class="right">
+          <div id="priceEl" class="price">0.002000 TON</div>
+          <div id="changeEl" class="change">▲ +0.00%</div>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="chartWrap" role="region" aria-label="Chart">
+          <canvas id="candles" class="candles" width="900" height="460"></canvas>
+          <div style="display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font-size:13px">
+            <div id="timeLabel">—</div>
+            <div class="legend"><div class="dot" style="background:var(--bull)"></div><div style="color:var(--muted)">Bull</div><div style="width:12px"></div><div class="dot" style="background:var(--bear)"></div><div style="color:var(--muted)">Bear</div></div>
+          </div>
+          <div class="mobileInfo" id="mobileInfo">Open/High/Low shown below on mobile</div>
+        </div>
+
+        <aside class="infoPanel" aria-hidden="false">
+          <div class="row"><div class="label">Open (day)</div><div id="openEl" class="val">0.002000</div></div>
+          <div class="row"><div class="label">High (24h)</div><div id="highEl" class="val">0.002000</div></div>
+          <div class="row"><div class="label">Low (24h)</div><div id="lowEl" class="val">0.002000</div></div>
+          <div style="height:6px"></div>
+          <div style="font-size:13px;color:var(--muted)">Prepared by @TannazCrypto</div>
+        </aside>
+      </div>
+
+      <div class="footer"></div>
+    </section>
+  </div>
+
+<script>
+/* Final tuned engine
+ - TICK_MS = 500ms (intra-candle ticks)
+ - CANDLE_MS = 60000ms (1 minute candles)
+ - Normal per-candle magnitude: 0.3% .. 2%
+ - Wild per-day strength: 30% .. 300% (pump or dump). For dumps we clamp to min positive to avoid negative prices.
+ - Exactly 1 Wild window/day (deterministic schedule by SEED+dayStart)
+ - After Wild ends -> correction to 20% remnant (80% correction) -> cooldown
+ - High/Low 24h and Open (day) computed from final historical candles + current live candle (no weird jumps)
+ - Responsive: info panel beside chart on desktop, under chart on mobile
+*/
+
+const SEED = 2024123456;
+const BASE = 0.002;
+const TICK_MS = 500;           // user wanted intra-candle updates (500ms)
+const CANDLE_MS = 60*1000;     // 1 minute
+const VISIBLE_CANDLES = 120;
+const NOISE_MIN = 0.003;       // 0.3%
+const NOISE_MAX = 0.02;        // 2%
+const WILD_DURATION_MIN_MS = 15*60*1000;
+const WILD_DURATION_MAX_MS = 30*60*1000;
+const WILD_STRENGTH_MIN = 0.30;  // 30%
+const WILD_STRENGTH_MAX = 3.00;  // 300%
+const CORRECTION_REMAIN = 0.20;
+const COOLDOWN_MS = 10*60*1000;
+
+/* PRNG */
+function mulberry32(a){
+  return function(){
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+function clamp(v,a,b){ return Math.min(b, Math.max(a, v)); }
+function smoothstep(x){ return x<=0?0:(x>=1?1:(x*x*(3-2*x))); }
+function prngFor(v){ return mulberry32((v >>> 0) + 0x9e3779b1); }
+
+/* Time helpers */
+const nowMs = Date.now();
+const dayStart = Math.floor(nowMs / 86400000) * 86400000;
+function candleIndexAt(ms){ return Math.floor((ms - dayStart) / CANDLE_MS); }
+function msAtCandle(cIdx){ return dayStart + cIdx * CANDLE_MS; }
+
+/* Schedule deterministic one Wild window per day */
+function scheduleOneWildPerDay(){
+  const baseSeed = ((SEED ^ (Math.floor(dayStart/86400000) & 0xffffffff)) >>> 0);
+  const pr = mulberry32(baseSeed + 10101);
+  const dur = WILD_DURATION_MIN_MS + Math.floor(pr() * (WILD_DURATION_MAX_MS - WILD_DURATION_MIN_MS + 1));
+  const earliest = Math.floor(86400000 * 0.08);
+  const latest = Math.floor(86400000 * 0.88) - dur;
+  const startOffset = earliest + Math.floor(pr() * Math.max(1, latest - earliest + 1));
+  const startMs = dayStart + startOffset;
+  const endMs = startMs + dur;
+
+  // pick pump/dump strengths deterministically
+  const pr2 = mulberry32(baseSeed + 20202);
+  const pumpStrength = WILD_STRENGTH_MIN + pr2() * (WILD_STRENGTH_MAX - WILD_STRENGTH_MIN);
+  const dumpStrength = WILD_STRENGTH_MIN + pr2() * (WILD_STRENGTH_MAX - WILD_STRENGTH_MIN);
+
+  // pump portion of window (40%..60%)
+  const pr3 = mulberry32(baseSeed + 30303);
+  const pumpPortion = 0.40 + pr3() * 0.20;
+  const pumpEndMs = startMs + Math.floor(dur * pumpPortion);
+  const dumpStartMs = pumpEndMs + 1;
+
+  return { startMs, endMs, dur, pumpEndMs, dumpStartMs, pumpStrength, dumpStrength, baseSeed };
+}
+const WILD = scheduleOneWildPerDay();
+
+/* Build smooth day segments to make patterns analyzable */
+function buildDailySegments(){
+  const seed = ((SEED ^ (Math.floor(dayStart/86400000) & 0xffffffff)) >>> 0) + 424242;
+  const pr = mulberry32(seed);
+  const segments = [];
+  const segCount = 8 + Math.floor(pr() * 7);
+  let remainingCandles = Math.floor(86400000 / CANDLE_MS);
+  let start = 0;
+  for(let i=0;i<segCount;i++){
+    const avgLen = Math.max(8, Math.floor(remainingCandles / (segCount - i)));
+    const len = Math.max(4, Math.floor(avgLen * (0.7 + pr()*0.6)));
+    const slope = (pr() - 0.5) * 0.01;
+    const amp = 0.02 + pr()*0.08;
+    segments.push({ start, len, slope, amp });
+    start += len;
+    remainingCandles = Math.max(0, remainingCandles - len);
+    if (remainingCandles<=0) break;
+  }
+  return segments;
+}
+const SEGMENTS = buildDailySegments();
+function trendBiasForCandle(cIdx){
+  for(const s of SEGMENTS){
+    if(cIdx >= s.start && cIdx < s.start + s.len) return { slope: s.slope, amp: s.amp, rel: (cIdx - s.start) / Math.max(1, s.len-1) };
+  }
+  return { slope: 0, amp: 0.03, rel: 0 };
+}
+function DAYSEED(){ return ((SEED ^ (Math.floor(dayStart/86400000) & 0xffffffff)) >>> 0) + 2025; }
+
+/* Base day-level reference price for candle index */
+function basePriceForCandle(cIdx){
+  const dp = clamp((cIdx * CANDLE_MS) / 86400000, 0, 1);
+  const dayPr = mulberry32(((SEED ^ (Math.floor(dayStart/86400000)&0xffffffff))>>>0) + 9999)();
+  const daySlope = (dayPr - 0.5) * 0.12;
+  const slow = 1 + daySlope * smoothstep(dp);
+  return BASE * slow;
+}
+
+/* Compute final close for a candle (uses prevClose to avoid jumps) */
+function finalCloseForCandle(cIdx, prevClose){
+  const cStartMs = msAtCandle(cIdx);
+  const base = basePriceForCandle(cIdx);
+  const tBias = trendBiasForCandle(cIdx);
+  const pr = prngFor(DAYSEED() + cIdx);
+
+  // If inside WILD window -> pump then dump progressive based on window phase
+  if (cStartMs >= WILD.startMs && cStartMs <= WILD.endMs){
+    // For wild, use pumpStrength/dumpStrength to compute progressive price relative to baseAtStart
+    const baseAtStart = basePriceForCandle(Math.max(0, Math.floor((WILD.startMs - dayStart)/CANDLE_MS)));
+    if (cStartMs <= WILD.pumpEndMs){
+      const pos = (cStartMs - WILD.startMs) / Math.max(1, (WILD.pumpEndMs - WILD.startMs));
+      const ramp = smoothstep(pos);
+      const target = baseAtStart * (1 + WILD.pumpStrength); // +30%..+300%
+      let close = baseAtStart + (target - baseAtStart) * ramp;
+      // amplify per-candle wildness a bit with deterministic jitter
+      close *= 1 + ((pr()-0.5) * 0.06);
+      return close;
+    } else {
+      const pos = (cStartMs - WILD.dumpStartMs) / Math.max(1, (WILD.endMs - WILD.dumpStartMs));
+      const ramp = smoothstep(pos);
+      const peak = baseAtStart * (1 + WILD.pumpStrength);
+      // compute trough; clamp to small positive to avoid negative numbers
+      let trough = baseAtStart * (1 - WILD.dumpStrength);
+      trough = Math.max(trough, baseAtStart * 0.001); // at least 0.1% of base
+      let close = peak + (trough - peak) * ramp;
+      close *= 1 + ((pr()-0.5) * 0.07);
+      return close;
+    }
+  }
+
+  // If in cooldown after wild -> correction toward correctionTarget
+  if (cStartMs > WILD.endMs && cStartMs <= (WILD.endMs + COOLDOWN_MS)){
+    const baseAtStart = basePriceForCandle(Math.max(0, Math.floor((WILD.startMs - dayStart)/CANDLE_MS)));
+    let finalTrough = baseAtStart * (1 - WILD.dumpStrength);
+    finalTrough = Math.max(finalTrough, baseAtStart * 0.001);
+    const correctionTarget = baseAtStart + (finalTrough - baseAtStart) * CORRECTION_REMAIN;
+    const fracTime = (cStartMs - WILD.endMs) / COOLDOWN_MS;
+    const eased = correctionTarget + (finalTrough - correctionTarget) * (1 - smoothstep(fracTime));
+    const noise = prngFor(WILD.baseSeed + cIdx + 77)();
+    return eased * (1 + (noise - 0.5) * 0.005);
+  }
+
+  // Normal candle: use prevClose for continuity, add trend bias + noise (0.3%..2%)
+  const mag = NOISE_MIN + pr() * (NOISE_MAX - NOISE_MIN);
+  const dir = pr() > 0.5 ? 1 : -1;
+  const trendContrib = tBias.slope;
+  const baseRef = (prevClose === undefined ? base : prevClose);
+  let frac = trendContrib + dir * mag;
+  frac = clamp(frac, -0.25, 0.25);
+  const close = baseRef * (1 + frac);
+  return close;
+}
+
+/* Build historical finalized candles up to previous candle index (sequential to avoid jumps) */
+function buildHistoricalCandles(uptoIdx, count){
+  const start = Math.max(0, uptoIdx - count + 1);
+  const arr = [];
+  let prevClose = basePriceForCandle(start);
+  for(let i=start;i<uptoIdx;i++){
+    const final = finalCloseForCandle(i, prevClose);
+    const open = prevClose;
+    const close = final;
+    const high = Math.max(open, close) * (1 + Math.abs(prngFor(SEED + i + 7)()) * 0.006 + 0.0006);
+    const low  = Math.min(open, close) * (1 - Math.abs(prngFor(SEED + i + 13)()) * 0.006 - 0.0006);
+    arr.push({ time: msAtCandle(i), open, high, low, close });
+    prevClose = close;
+  }
+  return { arr, prevClose };
+}
+
+/* Build current live candle (interpolate open -> targetClose and add micro-noise each tick) */
+function buildCurrentCandle(cIdx, openPrice){
+  const targetClose = finalCloseForCandle(cIdx, openPrice);
+  const now = Date.now();
+  const cStartMs = msAtCandle(cIdx);
+  const elapsed = clamp(now - cStartMs, 0, CANDLE_MS);
+  const progress = elapsed / CANDLE_MS;
+  const baseInterp = openPrice + (targetClose - openPrice) * progress;
+  const tickWithin = Math.floor(elapsed / TICK_MS);
+  const microPr = prngFor(DAYSEED() + cIdx * 1000 + tickWithin);
+  const inWild = (cStartMs >= WILD.startMs && cStartMs <= WILD.endMs);
+  // micro-noise: larger in wild
+  const microMag = inWild ? (0.01 + microPr() * 0.08) : (0.0009 + microPr() * 0.0038);
+  const microDir = microPr() > 0.5 ? 1 : -1;
+  const micro = baseInterp * (1 + microDir * microMag);
+  const liveClose = baseInterp * 0.78 + micro * 0.22;
+  const possible = [openPrice, liveClose, targetClose];
+  const high = Math.max(...possible) * (1 + Math.abs(prngFor(SEED + cIdx + 9)()) * 0.004 + 0.00045);
+  const low  = Math.min(...possible) * (1 - Math.abs(prngFor(SEED + cIdx + 11)()) * 0.004 - 0.00045);
+  return { time: cStartMs, open: openPrice, high, low, close: liveClose, targetClose, progress };
+}
+
+/* Build candles for display: historical finalized + current live candle */
+function buildCandlesForDisplay(){
+  const now = Date.now();
+  const currentIdx = candleIndexAt(now);
+  const { arr: hist, prevClose } = buildHistoricalCandles(currentIdx, VISIBLE_CANDLES);
+  const current = buildCurrentCandle(currentIdx, prevClose);
+  const candles = hist.slice(- (VISIBLE_CANDLES - 1));
+  candles.push(current);
+  return { candles, currentIdx };
+}
+
+/* UI & drawing */
+const canvas = document.getElementById('candles');
+const ctx = canvas.getContext('2d');
+const priceEl = document.getElementById('priceEl');
+const changeEl = document.getElementById('changeEl');
+const openEl = document.getElementById('openEl');
+const highEl = document.getElementById('highEl');
+const lowEl = document.getElementById('lowEl');
+const timeLabel = document.getElementById('timeLabel');
+
+function drawCandles(candles){
+  const DPR = devicePixelRatio || 1;
+  const w = canvas.width = canvas.clientWidth * DPR;
+  const h = canvas.height = canvas.clientHeight * DPR;
+  ctx.clearRect(0,0,w,h);
+  if (!candles || candles.length === 0) return;
+  let minP = Infinity, maxP = -Infinity;
+  candles.forEach(c => { minP = Math.min(minP, c.low); maxP = Math.max(maxP, c.high); });
+  const pad = (maxP - minP) * 0.08 || maxP * 0.01;
+  minP -= pad; maxP += pad;
+  const left = 14*DPR, right = 14*DPR, top = 14*DPR, bottom = 18*DPR;
+  const plotW = w - left - right;
+  const plotH = h - top - bottom;
+
+  // subtle grid
+  ctx.strokeStyle = "rgba(255,255,255,0.03)"; ctx.lineWidth = 1;
+  ctx.beginPath(); for(let i=0;i<=4;i++){ const y = top + i*(plotH/4); ctx.moveTo(left, y); ctx.lineTo(left+plotW, y); } ctx.stroke();
+
+  const N = candles.length;
+  const step = plotW / N;
+  const barW = Math.max(2*DPR, Math.floor(step * 0.64));
+  for(let i=0;i<N;i++){
+    const c = candles[i];
+    const x = left + i * step + (step - barW)/2;
+    const yOpen = top + (1 - (c.open - minP)/(maxP - minP)) * plotH;
+    const yClose = top + (1 - (c.close - minP)/(maxP - minP)) * plotH;
+    const yHigh = top + (1 - (c.high - minP)/(maxP - minP)) * plotH;
+    const yLow  = top + (1 - (c.low - minP)/(maxP - minP)) * plotH;
+
+    // wick
+    ctx.strokeStyle = (c.close >= c.open) ? 'rgba(0,226,138,0.95)' : 'rgba(255,95,163,0.95)';
+    ctx.lineWidth = Math.max(1, DPR);
+    ctx.beginPath(); ctx.moveTo(x + barW/2, yHigh); ctx.lineTo(x + barW/2, yLow); ctx.stroke();
+
+    // body
+    const bodyTop = Math.min(yOpen, yClose);
+    const bodyH = Math.max(1, Math.abs(yClose - yOpen));
+    ctx.fillStyle = (c.close >= c.open) ? 'rgba(0,226,138,0.95)' : 'rgba(255,95,163,0.95)';
+    ctx.fillRect(x, bodyTop, barW, bodyH);
+  }
+
+  // latest price line
+  const last = candles[candles.length-1].close;
+  const yLast = top + (1 - (last - minP)/(maxP - minP)) * plotH;
+  ctx.strokeStyle = "rgba(200,155,255,0.12)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(left, yLast); ctx.lineTo(left+plotW, yLast); ctx.stroke();
+
+  // price axis labels
+  ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = `${11*DPR}px Inter`;
+  ctx.fillText(maxP.toFixed(6), left + 2*DPR, top + 11*DPR);
+  ctx.fillText(minP.toFixed(6), left + 2*DPR, top + plotH - 2*DPR);
+}
+
+/* Live update */
+function updateUI(){
+  const now = Date.now();
+  const { candles } = buildCandlesForDisplay();
+  const last = candles[candles.length-1];
+  // compute open(day) from first candle in visible day range (best effort) — for accuracy compute from candle index 0 of today
+  const dayOpenCandleIdx = candleIndexAt(dayStart + 0);
+  // build day open by generating first few candles deterministically
+  const dayCandle0 = finalCloseForCandle(dayOpenCandleIdx, undefined);
+  const openPrice = dayCandle0;
+  // compute 24h high/low from historical finalized candles + current live high/low
+  // build a lookback equal to min(24h, visibleCandles)
+  const currentIdx = candleIndexAt(now);
+  const lookbackCount = Math.min(Math.floor(86400000 / CANDLE_MS), VISIBLE_CANDLES * 2);
+  const startIdx = Math.max(0, currentIdx - lookbackCount);
+  let high = -Infinity, low = Infinity;
+  // iterate finalized closes
+  let prevClose = basePriceForCandle(startIdx);
+  for(let i=startIdx;i<currentIdx;i++){
+    const close = finalCloseForCandle(i, prevClose);
+    const h = Math.max(prevClose, close) * (1 + Math.abs(prngFor(SEED + i + 7)()) * 0.006 + 0.0006);
+    const l = Math.min(prevClose, close) * (1 - Math.abs(prngFor(SEED + i + 13)()) * 0.006 - 0.0006);
+    high = Math.max(high, h);
+    low  = Math.min(low, l);
+    prevClose = close;
+  }
+  // include current candle's high/low
+  high = Math.max(high, ...candles.map(c => c.high));
+  low  = Math.min(low, ...candles.map(c => c.low));
+  // labels and price
+  const pct = ((last.close - openPrice) / openPrice) * 100;
+  const priceText = last.close.toFixed(6) + ' TON';
+  priceEl.textContent = priceText;
+  changeEl.textContent = (pct >= 0 ? '▲ +' : '▼ ') + pct.toFixed(2) + '%';
+  changeEl.className = 'change ' + (pct >= 0 ? 'up' : 'down');
+  priceEl.className = 'price ' + (last.close >= openPrice ? 'up' : 'down');
+  openEl.textContent = openPrice.toFixed(6);
+  highEl.textContent = high.toFixed(6);
+  lowEl.textContent = low.toFixed(6);
+  timeLabel.textContent = new Date(now).toLocaleString();
+  drawCandles(candles);
+}
+
+/* start loop */
+updateUI();
+setInterval(updateUI, TICK_MS); // UI tick every 500ms
+window.addEventListener('resize', ()=> updateUI());
+
+/* NOTES:
+ - Uses deterministic PRNG and dayStart to ensure everyone sees same sequence for a day.
+ - Wild: pump->dump progressive across scheduled window; strengths 30%..300% (pump target = base*(1+strength)).
+ - For dumps, trough is computed as base*(1 - strength) but clamped to base*0.001 to avoid negative numbers; this allows very deep dumps.
+ - After wild, cooldown correction moves price toward correction target = 20% remnant (80% corrected).
+ - High/Low 24h are computed from finalized candles across lookback and include current live candle for accuracy.
+ - Mobile: info panel goes below chart and is full-width for good visibility.
+*/
+
+</script>
+</body>
+</html>
